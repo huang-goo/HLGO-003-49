@@ -66,7 +66,11 @@ public class TimestreamSink extends RichSinkFunction<List<TimestreamPoint>> impl
 
 	@Override
 	public void invoke(List<TimestreamPoint> points, @SuppressWarnings("rawtypes") Context context) {
+		boolean wasEmpty = bufferedRecords.isEmpty();
 		bufferedRecords.addAll(createRecordList((List<TimestreamPoint>) points));
+		if (wasEmpty && !bufferedRecords.isEmpty()) {
+			emptyListTimestamp = System.currentTimeMillis();
+		}
 
 		if (shouldPublish()) {
 			while (!bufferedRecords.isEmpty()) {
@@ -107,7 +111,6 @@ public class TimestreamSink extends RichSinkFunction<List<TimestreamPoint>> impl
 		try {
 			WriteRecordsResult writeRecordsResult = this.writeClient.writeRecords(writeRecordsRequest);
 			logger.debug("writeRecords Status: " + writeRecordsResult.getSdkHttpMetadata().getHttpStatusCode());
-			emptyListTimestamp = System.currentTimeMillis();
 
 		} catch (RejectedRecordsException e) {
 			List<RejectedRecord> rejectedRecords = e.getRejectedRecords();
